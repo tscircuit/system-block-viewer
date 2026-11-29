@@ -66,6 +66,45 @@ test("resolves explicit links, deduplicates sources, and expands nested subcircu
   ).toEqual([])
 })
 
+test("includes components in nested logical source_groups without child pcb_group_id", () => {
+  const circuitWithLogicalSubgroup = [
+    ...json,
+    {
+      type: "source_group",
+      source_group_id: "source_filters",
+      parent_source_group_id: "source_processing",
+    },
+    {
+      type: "source_component",
+      source_component_id: "source_c1",
+      name: "C1",
+      manufacturer_part_number: "GRM155R71C104KA88D",
+      source_group_id: "source_filters",
+    },
+    {
+      type: "pcb_component",
+      pcb_component_id: "pcb_c1",
+      source_component_id: "source_c1",
+      layer: "top",
+      rotation: 0,
+      center: { x: 2, y: 0 },
+      width: 1,
+      height: 1,
+    },
+  ] as CircuitJson
+
+  const groupBlock = {
+    ...block,
+    pcb_component_ids: undefined,
+    pcb_group_id: "pcb_processing",
+  }
+  expect(
+    getAssociatedComponents(circuitWithLogicalSubgroup, groupBlock).map(
+      (component) => component.refdes,
+    ),
+  ).toEqual(["C1", "R1", "U1"])
+})
+
 test("block taps and keyboard selection show refdes/MPN; actions are opt-in and dragging/pinching do not select", async () => {
   const { root, cleanup } = setup()
   try {
