@@ -43,12 +43,20 @@ export function SystemBlockViewer({
     pages.find((page) => page.system_block_page_id === selectedPageId) ??
     pages[0]
   const pageId = page?.system_block_page_id
-  const imageUrl = useMemo(() => {
-    if (!pageId) return undefined
-    const svg = convertCircuitJsonToSystemSvg(circuitJson, {
-      systemBlockPageId: pageId,
-    })
-    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+  const renderedDiagram = useMemo(() => {
+    if (!pageId) return {}
+    try {
+      const svg = convertCircuitJsonToSystemSvg(circuitJson, {
+        systemBlockPageId: pageId,
+      })
+      return {
+        imageUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
+      }
+    } catch (error) {
+      return {
+        error: error instanceof Error ? error.message : String(error),
+      }
+    }
   }, [circuitJson, pageId])
 
   return (
@@ -65,7 +73,7 @@ export function SystemBlockViewer({
         ...containerStyle,
       }}
     >
-      {!page || !imageUrl ? (
+      {!page ? (
         <div
           role="status"
           style={{ padding: 32, textAlign: "center", color: "#6b7280" }}
@@ -103,14 +111,24 @@ export function SystemBlockViewer({
               </select>
             </label>
           )}
-          <SystemViewport
-            key={pageId}
-            src={imageUrl}
-            name={page.display_name ?? page.name ?? "System diagram"}
-            page={page}
-            circuitJson={circuitJson}
-            onComponentClick={onComponentClick}
-          />
+          {renderedDiagram.error !== undefined || !renderedDiagram.imageUrl ? (
+            <div
+              role="alert"
+              style={{ padding: 32, textAlign: "center", color: "#b91c1c" }}
+            >
+              Unable to render system diagram:{" "}
+              {renderedDiagram.error ?? "Unknown error"}
+            </div>
+          ) : (
+            <SystemViewport
+              key={pageId}
+              src={renderedDiagram.imageUrl}
+              name={page.display_name ?? page.name ?? "System diagram"}
+              page={page}
+              circuitJson={circuitJson}
+              onComponentClick={onComponentClick}
+            />
+          )}
         </>
       )}
     </div>
